@@ -1,0 +1,129 @@
+.root {
+    -fx-font-family: "System";
+    -fx-font-size: 15px;
+    -fx-background-color: #101519;
+    -fx-accent: #ffd177;
+    -fx-focus-color: #ffd177;
+    -fx-faint-focus-color: transparent;
+}
+
+.label {
+    -fx-text-fill: #f0eee6;
+}
+
+.titolo {
+    -fx-font-size: 66px;
+    -fx-font-weight: bold;
+}
+
+.introduzione {
+    -fx-font-size: 18px;
+    -fx-text-fill: #c1cccd;
+    -fx-padding: 0 0 14 0;
+}
+
+.marchio {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+
+.accento, .pericolo, .monospazio {
+    -fx-font-family: "Monospaced";
+    -fx-font-weight: bold;
+    -fx-font-size: 15px;
+}
+
+.accento {
+    -fx-text-fill: #ffd177;
+}
+
+.pericolo {
+    -fx-text-fill: #ff887d;
+}
+
+.secondario {
+    -fx-font-size: 14px;
+    -fx-text-fill: #b7c5c6;
+}
+
+.button {
+    -fx-background-color: #263237;
+    -fx-background-radius: 5;
+    -fx-border-color: #3a494e;
+    -fx-border-radius: 5;
+    -fx-text-fill: #f4f3ea;
+    -fx-padding: 7 14;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: #38484e;
+}
+
+.button:focused {
+    -fx-border-color: #ffce73;
+}
+
+.button:pressed {
+    -fx-background-color: #445960;
+}
+
+.button:disabled {
+    -fx-opacity: 0.55;
+}
+
+.comando-menu {
+    -fx-padding: 11 18;
+    -fx-font-size: 16px;
+    -fx-alignment: center-left;
+}
+
+.primario {
+    -fx-text-fill: #15191b;
+    -fx-background-color: #ffce73;
+    -fx-border-color: #ffce73;
+}
+
+.primario:hover, .primario:pressed {
+    -fx-background-color: #ffe2a6;
+}
+
+.pannello {
+    -fx-padding: 15;
+    -fx-background-color: #192227;
+    -fx-background-radius: 7;
+}
+
+.progress-bar {
+    -fx-pref-height: 9;
+    -fx-max-height: 9;
+}
+
+.progress-bar > .track {
+    -fx-background-color: #36434a;
+    -fx-background-radius: 2;
+}
+
+.progress-bar > .bar {
+    -fx-background-insets: 0;
+    -fx-background-radius: 2;
+    -fx-padding: 0;
+}
+
+.vita > .bar {
+    -fx-background-color: #70dbc6;
+}
+
+.energia > .bar {
+    -fx-background-color: #ffd177;
+}
+
+.eventi {
+    -fx-padding: 8 12;
+    -fx-background-color: #192227;
+    -fx-background-radius: 5;
+    -fx-font-size: 14px;
+    -fx-text-fill: #f0e2c7;
+}
