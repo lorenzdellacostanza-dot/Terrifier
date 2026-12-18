@@ -1,20 +1,41 @@
 plugins {
-    id 'java'
+    id 'application'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
 }
 
-group = 'org.example'
+group = 'it.unicam.cs.mpgc.rpg125946'
 version = '1.0-SNAPSHOT'
 
 repositories {
     mavenCentral()
 }
 
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+application {
+    mainClass = 'it.unicam.cs.mpgc.rpg125946.Main'
+    applicationDefaultJvmArgs = ['--enable-native-access=javafx.graphics,ALL-UNNAMED']
+}
+
+javafx {
+    version = '25.0.3'
+    modules = ['javafx.controls']
+}
+
 dependencies {
+    runtimeOnly 'org.xerial:sqlite-jdbc:3.54.1.0'
     testImplementation platform('org.junit:junit-bom:5.10.0')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
 test {
     useJUnitPlatform()
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
 }
