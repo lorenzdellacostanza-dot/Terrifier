@@ -15,8 +15,9 @@ java {
 }
 
 application {
+    mainModule = 'it.unicam.cs.mpgc.terrifier'
     mainClass = 'it.unicam.cs.mpgc.rpg125946.Main'
-    applicationDefaultJvmArgs = ['--enable-native-access=javafx.graphics,ALL-UNNAMED']
+    applicationDefaultJvmArgs = ['--enable-native-access=javafx.graphics,org.xerial.sqlitejdbc']
 }
 
 javafx {
