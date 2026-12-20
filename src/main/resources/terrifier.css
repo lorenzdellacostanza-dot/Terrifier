@@ -12,8 +12,9 @@
 }
 
 .titolo {
-    -fx-font-size: 66px;
-    -fx-font-weight: bold;
+    -fx-font-family: "Impact";
+    -fx-font-size: 72px;
+    -fx-text-fill: #f9edd7;
 }
 
 .introduzione {
@@ -37,18 +38,36 @@
     -fx-font-weight: bold;
 }
 
-.accento, .pericolo, .monospazio {
-    -fx-font-family: "Monospaced";
+.settore.vittoria {
+    -fx-text-fill: #87efca;
+    -fx-border-color: #87efca;
+}
+
+.settore.sconfitta {
+    -fx-text-fill: #ff7560;
+    -fx-border-color: #ff7560;
+}
+
+.riepilogo {
+    -fx-border-width: 1 0 1 0;
+    -fx-border-color: #435054;
+    -fx-padding: 14 0;
+}
+
+.didascalia {
+    -fx-font-family: "Consolas";
+    -fx-font-size: 14px;
+    -fx-text-fill: #b7c8ca;
+}
+
+.accento, .monospazio {
+    -fx-font-family: "Consolas";
     -fx-font-weight: bold;
     -fx-font-size: 15px;
 }
 
 .accento {
     -fx-text-fill: #ffd177;
-}
-
-.pericolo {
-    -fx-text-fill: #ff887d;
 }
 
 .secondario {
@@ -111,6 +130,10 @@
 
 .avvia {
     -fx-shape: "M1 0 L15 9 L1 18 Z";
+}
+
+.indietro {
+    -fx-shape: "M10 0 L12 2 L6 8 H21 V12 H6 L12 18 L10 20 L0 10 Z";
 }
 
 .carica {
