@@ -27,6 +27,7 @@ public final class VistaGiocoJavaFX implements VistaGioco {
         var stile = Objects.requireNonNull(getClass().getResource("/terrifier.css"), "Stile di gioco mancante");
         scena.getStylesheets().add(stile.toExternalForm());
         finestra.setTitle("Terrifier");
+        finestra.getIcons().add(Atlante.GIOCATORE);
         finestra.setMinWidth(900);
         finestra.setMinHeight(640);
         finestra.setScene(scena);
@@ -95,6 +96,10 @@ public final class VistaGiocoJavaFX implements VistaGioco {
         dialogo.initOwner(finestra);
         dialogo.setTitle("Terrifier");
         dialogo.setHeaderText("Vuoi salvare i progressi prima di uscire?");
+        dialogo.setGraphic(Atlante.icona(Atlante.TORCIA, 48));
+        var pannello = dialogo.getDialogPane();
+        pannello.getStylesheets().addAll(scena.getStylesheets());
+        pannello.lookupButton(conferma).getStyleClass().add("primario");
         var scelta = dialogo.showAndWait().orElse(annulla);
         if (scelta == conferma) {
             salva.run();

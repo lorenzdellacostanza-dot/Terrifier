@@ -268,3 +268,24 @@
     -fx-font-size: 14px;
     -fx-border-color: #657b7f;
 }
+
+.dialog-pane {
+    -fx-background-color: #101a1f;
+    -fx-pref-width: 560;
+}
+
+.dialog-pane:header .header-panel {
+    -fx-background-color: #19292e;
+    -fx-border-width: 0 0 1 0;
+    -fx-border-color: #405358;
+}
+
+.dialog-pane .header-panel .label {
+    -fx-font-weight: bold;
+    -fx-font-size: 17px;
+}
+
+.dialog-pane .content {
+    -fx-padding: 16;
+    -fx-text-fill: #d3dbd8;
+}
