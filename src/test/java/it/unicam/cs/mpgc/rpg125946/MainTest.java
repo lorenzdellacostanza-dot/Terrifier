@@ -6,10 +6,15 @@ import it.unicam.cs.mpgc.rpg125946.view.VistaFinePartita;
 import it.unicam.cs.mpgc.rpg125946.view.VistaMenu;
 import javafx.application.Platform;
 import javafx.scene.Scene;
+import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -43,6 +48,36 @@ class MainTest {
     @AfterAll
     static void chiudiJavaFX() {
         Platform.exit();
+    }
+
+    @Test
+    void ilMenuCaricaFondaleETitoloDalleRisorse() throws Exception {
+        nellaFinestra(() -> {
+            var menu = assertInstanceOf(VistaMenu.class, scena.getRoot());
+            menu.applyCss();
+            var fondale = menu.getBackground().getImages().getFirst().getImage();
+            assertFalse(fondale.isError());
+            var titolo = assertInstanceOf(ImageView.class, menu.lookup("ImageView"));
+            assertFalse(titolo.getImage().isError());
+            assertEquals("Terrifier", titolo.getAccessibleText());
+        });
+    }
+
+    @Test
+    void ilClicSegueLeCaselleDopoIlRidimensionamento() throws Exception {
+        nellaFinestra(() -> {
+            pulsante("Nuova partita").fire();
+            var tela = assertInstanceOf(Canvas.class, scena.lookup("Canvas"));
+            ridimensiona(880, 596);
+            double larghezza = tela.getWidth();
+            clicSuCasella(tela, 6, 5);
+            verificaTesto("TURNO 1");
+            ridimensiona(1320, 840);
+            assertTrue(tela.getWidth() > larghezza);
+            clicSuCasella(tela, 6, 4);
+            clicSuCasella(tela, 6, 3);
+            verificaTesto("FUSIBILI 1 / 3");
+        });
     }
 
     @Test
@@ -141,6 +176,23 @@ class MainTest {
         }, null);
         Platform.runLater(prova);
         prova.get(10, TimeUnit.SECONDS);
+    }
+
+    private void ridimensiona(int larghezza, int altezza) {
+        var radice = scena.getRoot();
+        radice.applyCss();
+        radice.resize(larghezza, altezza);
+        radice.layout();
+    }
+
+    private void clicSuCasella(Canvas tela, int colonna, int riga) {
+        // La pianta dell’atrio contiene 13 colonne e 9 righe.
+        var centro = tela.localToScene((colonna + 0.5) * tela.getWidth() / 13,
+                (riga + 0.5) * tela.getHeight() / 9);
+        var bersaglio = new PickResult(tela, centro.getX(), centro.getY());
+        tela.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, centro.getX(), centro.getY(), 0, 0,
+                MouseButton.PRIMARY, 1, false, false, false, false,
+                false, false, false, false, false, true, bersaglio));
     }
 
     private void premi(KeyCode... tasti) {
