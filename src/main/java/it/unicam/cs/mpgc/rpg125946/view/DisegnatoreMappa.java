@@ -6,54 +6,75 @@ import it.unicam.cs.mpgc.rpg125946.model.game.DatiVisualizzazione.Mappa;
 import it.unicam.cs.mpgc.rpg125946.model.items.TipoOggetto;
 import it.unicam.cs.mpgc.rpg125946.model.map.Casella;
 import it.unicam.cs.mpgc.rpg125946.model.map.Posizione;
+import it.unicam.cs.mpgc.rpg125946.model.map.TipoCasella;
 import javafx.geometry.VPos;
+import javafx.scene.Cursor;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.Image;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.RadialGradient;
+import javafx.scene.paint.Stop;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
+import javafx.util.Duration;
 
 import java.util.function.Consumer;
 
 public final class DisegnatoreMappa extends Region {
-    private static final double BASE = 48;
-    private static final Color LUCE = Color.web("#303f43");
-    private static final Color BUIO = Color.web("#192226");
-    private static final Color ORO = Color.web("#ffd177");
-    private static final Color VERDE = Color.web("#75e7ce");
-    private static final Color ROSSO = Color.web("#ff8277");
-    private static final Color INCHIOSTRO = Color.web("#0d151a");
-    private static final Font SIMBOLO = Font.font("Monospaced", FontWeight.BOLD, 18);
+    private static final int BASE = 64;
+    private static final Color BUIO = Color.web("#030b12", 0.63);
+    private static final Color ORO = Color.web("#ffc451");
+    private static final Color VERDE = Color.web("#80ffcf");
+    private static final Color ROSSO = Color.web("#ff5648");
+    private static final Color PASSO = Color.web("#ead9b4", 0.68);
+    private static final Color INCHIOSTRO = Color.web("#060c10", 0.9);
+    private static final Font SCRITTA = Font.font("Consolas", FontWeight.BOLD, 18);
 
     private final Canvas tela = new Canvas();
     private final GraphicsContext g = tela.getGraphicsContext2D();
     private final Tooltip descrizione = new Tooltip();
+    private final Rectangle selezione = new Rectangle();
     private Mappa mappa;
+    private boolean torciaAccesa;
     private double lato;
 
     public DisegnatoreMappa(Consumer<Azione> esegui) {
         setMinSize(260, 180);
         setPrefSize(676, 468);
-        getChildren().add(tela);
+        selezione.setManaged(false);
+        selezione.setMouseTransparent(true);
+        selezione.setFill(Color.web("#fff5d0", 0.12));
+        selezione.setStrokeWidth(2);
+        selezione.setVisible(false);
+        getChildren().addAll(tela, selezione);
+        descrizione.setShowDelay(Duration.millis(250));
         Tooltip.install(tela, descrizione);
-        tela.setOnMouseMoved(evento -> descrizione.setText(descrivi(cella(evento.getX(), evento.getY()))));
+        tela.setOnMouseMoved(evento -> evidenzia(cella(evento.getX(), evento.getY())));
+        tela.setOnMouseExited(evento -> selezione.setVisible(false));
         tela.setOnMouseClicked(evento -> {
-            Posizione clic = cella(evento.getX(), evento.getY());
-            for (Azione azione : Azione.values()) {
-                if (azione.direzione().map(mappa.giocatore()::sposta).filter(clic::equals).isPresent()) {
-                    esegui.accept(azione);
-                    return;
-                }
+            if (evento.getButton() == MouseButton.PRIMARY) {
+                muovi(cella(evento.getX(), evento.getY()), esegui);
             }
         });
     }
 
     public void aggiorna(Mappa mappa) {
+        aggiorna(mappa, true);
+    }
+
+    public void aggiorna(Mappa mappa, boolean torciaAccesa) {
         this.mappa = mappa;
+        this.torciaAccesa = torciaAccesa;
         descrizione.hide();
+        selezione.setVisible(false);
+        tela.setCursor(Cursor.DEFAULT);
         requestLayout();
     }
 
@@ -65,17 +86,49 @@ public final class DisegnatoreMappa extends Region {
         lato = Math.floor(Math.min(getWidth() / mappa.larghezza(), getHeight() / mappa.altezza()));
         tela.setWidth(lato * mappa.larghezza());
         tela.setHeight(lato * mappa.altezza());
-        tela.relocate((getWidth() - tela.getWidth()) / 2, (getHeight() - tela.getHeight()) / 2);
-        g.setFill(INCHIOSTRO);
-        g.fillRect(0, 0, tela.getWidth(), tela.getHeight());
-        g.setFont(SIMBOLO);
+        tela.relocate(Math.round((getWidth() - tela.getWidth()) / 2),
+                Math.round((getHeight() - tela.getHeight()) / 2));
+        selezione.setVisible(false);
+        g.setTransform(lato / BASE, 0, 0, lato / BASE, 0, 0);
+        g.setFont(SCRITTA);
         g.setTextAlign(TextAlignment.CENTER);
         g.setTextBaseline(VPos.CENTER);
         mappa.griglia().forEach(this::disegnaCasella);
+        mappa.griglia().forEach(this::luciAmbiente);
+        if (torciaAccesa) {
+            illumina(mappa.giocatore(), ORO, 3.2, 0.30);
+        }
+        mappa.oggetti().forEach(this::oggetto);
+        mappa.nemici().forEach(this::nemico);
+        giocatore(mappa.giocatore());
     }
 
     private Posizione cella(double x, double y) {
         return new Posizione((int) (x / lato), (int) (y / lato));
+    }
+
+    private void muovi(Posizione destinazione, Consumer<Azione> esegui) {
+        for (Azione azione : Azione.values()) {
+            if (azione.direzione().map(mappa.giocatore()::sposta).filter(destinazione::equals).isPresent()) {
+                esegui.accept(azione);
+                return;
+            }
+        }
+    }
+
+    private void evidenzia(Posizione p) {
+        descrizione.setText(descrivi(p));
+        boolean vicina = mappa.giocatore().adiacenteA(p)
+                && mappa.griglia().getOrDefault(p, Casella.MURO).tipo().percorribile();
+        tela.setCursor(vicina ? Cursor.HAND : Cursor.DEFAULT);
+        selezione.setVisible(vicina);
+        if (vicina) {
+            selezione.setStroke(mappa.nemici().containsKey(p) ? ROSSO : ORO);
+            selezione.setWidth(lato - 2);
+            selezione.setHeight(lato - 2);
+            selezione.setX(tela.getLayoutX() + p.x() * lato + 1);
+            selezione.setY(tela.getLayoutY() + p.y() * lato + 1);
+        }
     }
 
     private String descrivi(Posizione p) {
@@ -99,111 +152,80 @@ public final class DisegnatoreMappa extends Region {
     }
 
     private void disegnaCasella(Posizione p, Casella casella) {
-        g.save();
-        g.translate(p.x() * lato, p.y() * lato);
-        g.scale(lato / BASE, lato / BASE);
-        boolean visibile = mappa.visibili().contains(p);
-        g.setFill(visibile ? LUCE : BUIO);
-        g.fillRect(1, 1, 46, 46);
-        switch (casella.tipo()) {
-            case MURO -> muro(visibile);
-            case PORTA -> porta(p.x() == 0 ? -1 : 1);
-            case USCITA -> uscita();
-            case PAVIMENTO -> {
-                if (mappa.giocatore().adiacenteA(p)) {
-                    g.setFill(Color.web("#82a4a4"));
-                    g.fillOval(22, 22, 4, 4);
-                }
-            }
+        int x = p.x() * BASE;
+        int y = p.y() * BASE;
+        Image tessera = Scenografia.tessera(mappa, p, casella);
+        g.drawImage(tessera, x, y, BASE, BASE);
+        if (casella.tipo() == TipoCasella.PORTA) {
+            porta(x, y, p.x() == 0 ? -1 : 1);
+        } else if (casella.tipo() == TipoCasella.USCITA) {
+            g.setFill(INCHIOSTRO);
+            g.fillRect(x + 9, y + 23, 46, 22);
+            g.setFill(VERDE);
+            g.fillText("EXIT", x + 32, y + 34);
+        } else if (!mappa.visibili().contains(p) && tessera != Atlante.ALLARME && tessera != Atlante.NEON) {
+            g.setFill(BUIO);
+            g.fillRect(x, y, BASE, BASE);
+        } else if (casella.tipo() == TipoCasella.PAVIMENTO && mappa.giocatore().adiacenteA(p)) {
+            g.setFill(PASSO);
+            g.fillOval(x + 29, y + 29, 6, 6);
         }
-        if (p.equals(mappa.giocatore())) {
-            giocatore();
-        } else if (mappa.nemici().containsKey(p)) {
-            nemico(mappa.nemici().get(p));
-        } else if (mappa.oggetti().containsKey(p)) {
-            oggetto(mappa.oggetti().get(p));
-        }
-        g.restore();
     }
 
-    private void muro(boolean visibile) {
-        g.setFill(visibile ? Color.web("#63757a") : Color.web("#35454b"));
-        g.fillRect(1, 1, 46, 38);
-        g.setFill(visibile ? Color.web("#7a898c") : Color.web("#46565b"));
-        g.fillRect(1, 1, 46, 3);
-        g.setFill(Color.web("#182126"));
-        g.fillRect(1, 39, 46, 8);
+    private void luciAmbiente(Posizione p, Casella casella) {
+        Image tessera = Scenografia.tessera(mappa, p, casella);
+        if (tessera == Atlante.ALLARME) {
+            illumina(p, ROSSO, 1.8, 0.40);
+        } else if (tessera == Atlante.NEON || tessera == Atlante.USCITA) {
+            illumina(p, VERDE, 1.6, 0.28);
+        } else if (tessera == Atlante.PORTA) {
+            illumina(p, ORO, 1.6, 0.24);
+        }
     }
 
-    private void porta(int verso) {
-        g.setFill(ORO);
-        g.fillRoundRect(4, 4, 40, 40, 4, 4);
-        g.setStroke(INCHIOSTRO);
+    private void porta(int x, int y, int verso) {
+        g.setStroke(ORO);
         g.setLineWidth(4);
-        g.strokeLine(12, 24, 36, 24);
-        g.strokeLine(24, 14, 24 + verso * 12, 24);
-        g.strokeLine(24, 34, 24 + verso * 12, 24);
+        g.strokeLine(x + 19, y + 34, x + 45, y + 34);
+        g.strokeLine(x + 32, y + 23, x + 32 + 12 * verso, y + 34);
+        g.strokeLine(x + 32, y + 45, x + 32 + 12 * verso, y + 34);
     }
 
-    private void uscita() {
-        g.setFill(VERDE);
-        g.fillRoundRect(3, 3, 42, 42, 4, 4);
-        g.setFill(INCHIOSTRO);
-        g.fillText("EXIT", 24, 25, 38);
+    private void illumina(Posizione p, Color luce, double raggio, double intensita) {
+        double x = (p.x() + 0.5) * BASE;
+        double y = (p.y() + 0.5) * BASE;
+        double r = raggio * BASE;
+        g.setFill(new RadialGradient(0, 0, x, y, r, false, CycleMethod.NO_CYCLE,
+                new Stop(0, luce.deriveColor(0, 1, 1, intensita)),
+                new Stop(1, luce.deriveColor(0, 1, 1, 0))));
+        g.fillRect(x - r, y - r, 2 * r, 2 * r);
     }
 
-    private void giocatore() {
-        g.setFill(INCHIOSTRO);
-        g.fillOval(4, 4, 40, 40);
-        g.setStroke(VERDE);
+    private void giocatore(Posizione p) {
+        int x = p.x() * BASE;
+        int y = p.y() * BASE;
+        g.setStroke(ORO);
         g.setLineWidth(2);
-        g.strokeOval(5, 5, 38, 38);
-        g.setFill(VERDE);
-        g.fillOval(18, 12, 12, 12);
-        g.fillRoundRect(13, 26, 22, 10, 9, 9);
+        g.strokeRoundRect(x + 1, y + 1, BASE - 2, BASE - 2, 9, 9);
+        g.drawImage(Atlante.GIOCATORE, x, y, BASE, BASE);
     }
 
-    private void nemico(Avversario nemico) {
-        g.setFill(ROSSO);
-        g.fillPolygon(new double[]{24, 43, 24, 5}, new double[]{2, 20, 38, 20}, 4);
-        String codice = switch (nemico.tipo()) {
-            case GUARDIA -> "G";
-            case RONDA -> "R";
-            case CACCIATORE -> "C";
-        };
+    private void nemico(Posizione p, Avversario nemico) {
+        int x = p.x() * BASE;
+        int y = p.y() * BASE;
+        illumina(p, ROSSO, 0.85, 0.60);
+        g.drawImage(Atlante.nemico(nemico.tipo()), x + 3, y, 58, 58);
         g.setFill(INCHIOSTRO);
-        g.fillText(codice, 24, 20);
-        g.fillRect(8, 41, 32, 3);
+        g.fillRect(x + 7, y + 56, 50, 8);
         g.setFill(ROSSO);
-        g.fillRect(8, 41, 32.0 * nemico.salute() / nemico.tipo().salute(), 3);
+        g.fillRect(x + 9, y + 58, 46.0 * nemico.salute() / nemico.tipo().salute(), 4);
     }
 
-    private void oggetto(TipoOggetto tipo) {
-        switch (tipo) {
-            case FUSIBILE -> {
-                g.setFill(ORO);
-                g.fillRect(18, 10, 12, 28);
-                g.fillRect(15, 8, 18, 6);
-                g.fillRect(15, 34, 18, 6);
-                g.setFill(INCHIOSTRO);
-                g.fillRect(22, 16, 4, 16);
-            }
-            case BENDA -> {
-                g.setFill(Color.WHITE);
-                g.fillRoundRect(10, 13, 28, 22, 5, 5);
-                g.setFill(Color.web("#237b72"));
-                g.fillRect(21, 16, 6, 16);
-                g.fillRect(16, 21, 16, 6);
-            }
-            case BATTERIA -> {
-                g.setFill(VERDE);
-                g.fillRect(9, 16, 28, 16);
-                g.fillRect(37, 20, 4, 8);
-                g.setFill(INCHIOSTRO);
-                g.fillRect(12, 19, 22, 10);
-                g.setFill(VERDE);
-                g.fillRect(14, 21, 11, 6);
-            }
+    private void oggetto(Posizione p, TipoOggetto tipo) {
+        if (mappa.nemici().containsKey(p)) {
+            return;
         }
+        illumina(p, tipo == TipoOggetto.FUSIBILE ? ORO : VERDE, 0.68, 0.55);
+        g.drawImage(Atlante.oggetto(tipo), p.x() * BASE + 6, p.y() * BASE + 6, 52, 52);
     }
 }
